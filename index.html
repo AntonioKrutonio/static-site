@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>CoinTap — Кликер</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #1e2a4a 0%, #0a0e1a 70%);
+    color: #fff;
+    overflow: hidden;
+  }
+  .app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px;
+    position: relative;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 4px;
+  }
+  .logo {
+    font-weight: 800;
+    font-size: 20px;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 1px;
+  }
+  .upload-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .upload-btn:hover { background: rgba(255,255,255,0.15); }
+
+  /* Balance */
+  .balance {
+    text-align: center;
+    margin: 16px 0 8px;
+  }
+  .balance-label { font-size: 12px; color: #8a94b0; text-transform: uppercase; letter-spacing: 2px; }
+  .balance-value {
+    font-size: 44px;
+    font-weight: 800;
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .coin-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    color: #5a3a00;
+    box-shadow: 0 0 20px rgba(255, 200, 0, 0.4);
+  }
+  .stats {
+    display: flex;
+    justify-content: space-around;
+    margin: 10px 0 16px;
+    font-size: 13px;
+    color: #8a94b0;
+  }
+  .stats span b { color: #fff; font-weight: 600; }
+
+  /* Coin */
+  .coin-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .coin {
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 30%, #fff4c2, #ffd700 35%, #b8860b 75%, #7a5a00 100%);
+    box-shadow:
+      0 0 60px rgba(255, 200, 0, 0.5),
+      inset 0 -10px 30px rgba(0,0,0,0.3),
+      inset 0 10px 30px rgba(255,255,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.08s ease-out;
+    position: relative;
+    border: 6px solid rgba(255, 255, 255, 0.1);
+  }
+  .coin:active { transform: scale(0.94); }
+  .coin.boosted {
+    box-shadow:
+      0 0 80px rgba(255, 80, 200, 0.7),
+      inset 0 -10px 30px rgba(0,0,0,0.3),
+      inset 0 10px 30px rgba(255,255,255,0.3);
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+  .coin-photo {
+    width: 85%;
+    height: 85%;
+    border-radius: 50%;
+    object-fit: cover;
+    background: linear-gradient(135deg, #3a4a7a, #1e2a4a);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 80px;
+    font-weight: 900;
+    color: rgba(255,255,255,0.3);
+    border: 3px solid rgba(255,255,255,0.2);
+  }
+  .coin-photo img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  /* Floating numbers */
+  .float-num {
+    position: absolute;
+    font-size: 32px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    pointer-events: none;
+    animation: floatUp 1s ease-out forwards;
+    z-index: 10;
+  }
+  .float-num.boost { color: #ff4dc8; }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-120px) scale(1.5); }
+  }
+
+  /* Energy bar */
+  .energy-bar {
+    margin: 8px 0 16px;
+  }
+  .energy-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .energy-info span:last-child { color: #ffd700; }
+  .energy-track {
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .energy-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00d4ff, #00ff88);
+    border-radius: 4px;
+    transition: width 0.2s;
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+  }
+
+  /* Boosts panel */
+  .boosts {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 12px;
+  }
+  .boosts-title {
+    font-size: 12px;
+    color: #8a94b0;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .boosts-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .boost {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 10px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+    position: relative;
+  }
+  .boost:hover { background: rgba(255,255,255,0.1); transform: translateY(-2px); }
+  .boost.disabled { opacity: 0.4; cursor: not-allowed; }
+  .boost.disabled:hover { transform: none; }
+  .boost-icon { font-size: 24px; margin-bottom: 4px; }
+  .boost-name { font-size: 10px; color: #c0c8dd; margin-bottom: 2px; }
+  .boost-level { font-size: 10px; color: #ffd700; font-weight: 600; }
+  .boost-cost {
+    font-size: 10px;
+    margin-top: 4px;
+    color: #8a94b0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .boost-cost::before {
+    content: '';
+    width: 10px; height: 10px;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Active boost indicator */
+  .active-boost {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #ff4dc8, #ff8c00);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    display: none;
+    z-index: 5;
+  }
+  .active-boost.show { display: block; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(0,0,0,0.85);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    opacity: 0;
+    transition: 0.3s;
+    pointer-events: none;
+    z-index: 100;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Reset button */
+  .reset-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: none;
+    border: none;
+    color: #555;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .reset-btn:hover { color: #ff4444; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">COINTAP</div>
+    <button class="upload-btn" id="uploadBtn">📷 Моё фото</button>
+    <input type="file" id="fileInput" accept="image/*" style="display:none">
+  </div>
+
+  <div class="balance">
+    <div class="balance-label">Ваш баланс</div>
+    <div class="balance-value">
+      <span class="coin-icon">C</span>
+      <span id="balance">0</span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <span>За клик: <b id="perClick">+1</b></span>
+    <span>В секунду: <b id="perSec">+0</b></span>
+  </div>
+
+  <div class="coin-area" id="coinArea">
+    <div class="active-boost" id="activeBoost">x2 АКТИВЕН</div>
+    <div class="coin" id="coin">
+      <div class="coin-photo" id="coinPhoto">C</div>
+    </div>
+  </div>
+
+  <div class="energy-bar">
+    <div class="energy-info">
+      <span>⚡ Энергия</span>
+      <span><b id="energy">1000</b> / <b id="maxEnergy">1000</b></span>
+    </div>
+    <div class="energy-track">
+      <div class="energy-fill" id="energyFill" style="width:100%"></div>
+    </div>
+  </div>
+
+  <div class="boosts">
+    <div class="boosts-title">Улучшения</div>
+    <div class="boosts-grid">
+      <div class="boost" data-boost="multi">
+        <div class="boost-icon">💥</div>
+        <div class="boost-name">Мульти-клик</div>
+        <div class="boost-level" id="lvl-multi">Ур. 1</div>
+        <div class="boost-cost" id="cost-multi">100</div>
+      </div>
+      <div class="boost" data-boost="auto">
+        <div class="boost-icon">🤖</div>
+        <div class="boost-name">Авто-кликер</div>
+        <div class="boost-level" id="lvl-auto">Ур. 0</div>
+        <div class="boost-cost" id="cost-auto">500</div>
+      </div>
+      <div class="boost" data-boost="energy">
+        <div class="boost-icon">🔋</div>
+        <div class="boost-name">Энергия</div>
+        <div class="boost-level" id="lvl-energy">Ур. 1</div>
+        <div class="boost-cost" id="cost-energy">300</div>
+      </div>
+      <div class="boost" data-boost="regen">
+        <div class="boost-icon">⚡</div>
+        <div class="boost-name">Регенерация</div>
+        <div class="boost-level" id="lvl-regen">Ур. 1</div>
+        <div class="boost-cost" id="cost-regen">400</div>
+      </div>
+      <div class="boost" data-boost="x2">
+        <div class="boost-icon">✨</div>
+        <div class="boost-name">x2 Буст</div>
+        <div class="boost-level" id="lvl-x2">30 сек</div>
+        <div class="boost-cost" id="cost-x2">1000</div>
+      </div>
+      <div class="boost" data-boost="x5">
+        <div class="boost-icon">🚀</div>
+        <div class="boost-name">x5 Буст</div>
+        <div class="boost-level" id="lvl-x5">15 сек</div>
+        <div class="boost-cost" id="cost-x5">5000</div>
+      </div>
+      <div class="boost" data-boost="luck">
+        <div class="boost-icon">🍀</div>
+        <div class="boost-name">Удача</div>
+        <div class="boost-level" id="lvl-luck">Ур. 0</div>
+        <div class="boost-cost" id="cost-luck">2000</div>
+      </div>
+      <div class="boost" data-boost="crit">
+        <div class="boost-icon">💎</div>
+        <div class="boost-name">Крит. удар</div>
+        <div class="boost-level" id="lvl-crit">Ур. 0</div>
+        <div class="boost-cost" id="cost-crit">3000</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="reset-btn" id="resetBtn">сброс</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ============ Состояние ============
+  const defaultState = {
+    balance: 0,
+    perClick: 1,
+    perSec: 0,
+    energy: 1000,
+    maxEnergy: 1000,
+    energyRegen: 1,
+    luck: 0,
+    crit: 0,
+    boosts: {
+      multi:  { level: 1, baseCost: 100 },
+      auto:   { level: 0, baseCost: 500 },
+      energy: { level: 1, baseCost: 300 },
+      regen:  { level: 1, baseCost: 400 },
+      luck:   { level: 0, baseCost: 2000 },
+      crit:   { level: 0, baseCost: 3000 }
+    },
+    photo: null
+  };
+
+  let state = loadState();
+  let activeBoost = null; // {mult, endTime}
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('cointap_state'));
+      if (saved) {
+        // merge with defaults
+        return { ...defaultState, ...saved, boosts: { ...defaultState.boosts, ...(saved.boosts||{}) } };
+      }
+    } catch(e) {}
+    return JSON.parse(JSON.stringify(defaultState));
+  }
+
+  function saveState() {
+    localStorage.setItem('cointap_state', JSON.stringify(state));
+  }
+
+  // ============ Элементы ============
+  const $ = id => document.getElementById(id);
+  const coin = $('coin');
+  const coinArea = $('coinArea');
+  const balanceEl = $('balance');
+  const perClickEl = $('perClick');
+  const perSecEl = $('perSec');
+  const energyEl = $('energy');
+  const maxEnergyEl = $('maxEnergy');
+  const energyFill = $('energyFill');
+  const activeBoostEl = $('activeBoost');
+  const toast = $('toast');
+  const coinPhoto = $('coinPhoto');
+
+  // ============ Фото ============
+  $('uploadBtn').onclick = () => $('fileInput').click();
+  $('fileInput').onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      state.photo = ev.target.result;
+      renderPhoto();
+      saveState();
+      showToast('📸 Фото обновлено!');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  function renderPhoto() {
+    if (state.photo) {
+      coinPhoto.innerHTML = `<img src="${state.photo}" alt="photo">`;
+    } else {
+      coinPhoto.innerHTML = 'C';
+    }
+  }
+  renderPhoto();
+
+  // ============ Клик ============
+  coin.addEventListener('click', e => {
+    if (state.energy <= 0) {
+      showToast('⚡ Нет энергии! Подождите');
+      return;
+    }
+
+    let gain = state.perClick;
+    let isBoost = false;
+    let isCrit = false;
+
+    // Крит удар
+    if (state.crit > 0 && Math.random() < state.crit * 0.05) {
+      gain *= 5;
+      isCrit = true;
+    }
+
+    // Удача (шанс x2-x10)
+    if (state.luck > 0 && Math.random() < state.luck * 0.03) {
+      const mult = 2 + Math.floor(Math.random() * 9);
+      gain *= mult;
+      isBoost = true;
+    }
+
+    // Активный буст
+    if (activeBoost && Date.now() < activeBoost.endTime) {
+      gain *= activeBoost.mult;
+      isBoost = true;
+    }
+
+    gain = Math.floor(gain);
+    state.balance += gain;
+    state.energy = Math.max(0, state.energy - 1);
+
+    // Анимация
+    const rect = coinArea.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    spawnFloat(x, y, '+' + formatNum(gain), isBoost || isCrit);
+
+    updateUI();
+    saveState();
+  });
+
+  function spawnFloat(x, y, text, isBoost) {
+    const el = document.createElement('div');
+    el.className = 'float-num' + (isBoost ? ' boost' : '');
+    el.textContent = text;
+    el.style.left = (x - 20) + 'px';
+    el.style.top = (y - 20) + 'px';
+    coinArea.appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+  }
+
+  // ============ Бусты ============
+  document.querySelectorAll('.boost').forEach(el => {
+    el.addEventListener('click', () => {
+      const key = el.dataset.boost;
+      buyBoost(key);
+    });
+  });
+
+  function getCost(key) {
+    const b = state.boosts[key];
+    return Math.floor(b.baseCost * Math.pow(1.6, b.level));
+  }
+
+  function buyBoost(key) {
+    const cost = getCost(key);
+    if (state.balance < cost) {
+      showToast('❌ Недостаточно монет');
+      return;
+    }
+
+    // Временные бусты
+    if (key === 'x2' || key === 'x5') {
+      state.balance -= cost;
+      const duration = key === 'x2' ? 30000 : 15000;
+      const mult = key === 'x2' ? 2 : 5;
+      activeBoost = { mult, endTime: Date.now() + duration };
+      coin.classList.add('boosted');
+      activeBoostEl.textContent = `x${mult} АКТИВЕН`;
+      activeBoostEl.classList.add('show');
+      showToast(`✨ x${mult} буст активирован!`);
+      updateUI();
+      saveState();
+      return;
+    }
+
+    state.balance -= cost;
+    state.boosts[key].level++;
+
+    // Применение эффектов
+    switch(key) {
+      case 'multi':
+        state.perClick = 1 + state.boosts.multi.level;
+        break;
+      case 'auto':
+        state.perSec = state.boosts.auto.level;
+        break;
+      case 'energy':
+        state.maxEnergy = 1000 + state.boosts.energy.level * 500;
+        state.energy = state.maxEnergy;
+        break;
+      case 'regen':
+        state.energyRegen = state.boosts.regen.level;
+        break;
+      case 'luck':
+        state.luck = state.boosts.luck.level;
+        break;
+      case 'crit':
+        state.crit = state.boosts.crit.level;
+        break;
+    }
+
+    showToast('✅ Улучшение куплено!');
+    updateUI();
+    saveState();
+  }
+
+  // ============ Обновление UI ============
+  function updateUI() {
+    balanceEl.textContent = formatNum(Math.floor(state.balance));
+    perClickEl.textContent = '+' + formatNum(state.perClick);
+    perSecEl.textContent = '+' + formatNum(state.perSec);
+    energyEl.textContent = Math.floor(state.energy);
+    maxEnergyEl.textContent = state.maxEnergy;
+    energyFill.style.width = (state.energy / state.maxEnergy * 100) + '%';
+
+    // Обновляем стоимости и уровни
+    for (const key in state.boosts) {
+      const b = state.boosts[key];
+      const costEl = $('cost-' + key);
+      const lvlEl = $('lvl-' + key);
+      if (key === 'x2' || key === 'x5') {
+        lvlEl.textContent = (key === 'x2' ? '30' : '15') + ' сек';
+      } else {
+        lvlEl.textContent = 'Ур. ' + b.level;
+      }
+      costEl.textContent = formatNum(getCost(key));
+
+      const el = document.querySelector(`.boost[data-boost="${key}"]`);
+      if (state.balance < getCost(key)) {
+        el.classList.add('disabled');
+      } else {
+        el.classList.remove('disabled');
+      }
+    }
+  }
+
+  function formatNum(n) {
+    if (n < 1000) return n;
+    if (n < 1e6) return (n/1000).toFixed(1) + 'K';
+    if (n < 1e9) return (n/1e6).toFixed(2) + 'M';
+    if (n < 1e12) return (n/1e9).toFixed(2) + 'B';
+    return (n/1e12).toFixed(2) + 'T';
+  }
+
+  // ============ Игровой цикл ============
+  let lastTick = Date.now();
+  setInterval(() => {
+    const now = Date.now();
+    const dt = (now - lastTick) / 1000;
+    lastTick = now;
+
+    // Пассивный доход
+    if (state.perSec > 0) {
+      state.balance += state.perSec * dt;
+    }
+
+    // Регенерация энергии
+    if (state.energy < state.maxEnergy) {
+      state.energy = Math.min(state.maxEnergy, state.energy + state.energyRegen * dt);
+    }
+
+    // Проверка активного буста
+    if (activeBoost && Date.now() >= activeBoost.endTime) {
+      activeBoost = null;
+      coin.classList.remove('boosted');
+      activeBoostEl.classList.remove('show');
+    }
+
+    updateUI();
+  }, 100);
+
+  // Автосохранение
+  setInterval(saveState, 3000);
+
+  // ============ Toast ============
+  let toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  // ============ Сброс ============
+  $('resetBtn').onclick = () => {
+    if (confirm('Сбросить весь прогресс?')) {
+      localStorage.removeItem('cointap_state');
+      location.reload();
+    }
+  };
+
+  // Инициализация
+  updateUI();
+</script>
+</body>
+</html>
