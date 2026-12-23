@@ -26,7 +26,7 @@
   /* Header */
   .header {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
     padding: 8px 4px;
   }
@@ -38,17 +38,6 @@
     -webkit-text-fill-color: transparent;
     letter-spacing: 1px;
   }
-  .upload-btn {
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.15);
-    color: #fff;
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    cursor: pointer;
-    transition: 0.2s;
-  }
-  .upload-btn:hover { background: rgba(255,255,255,0.15); }
 
   /* Balance */
   .balance {
@@ -137,11 +126,11 @@
     font-weight: 900;
     color: rgba(255,255,255,0.3);
     border: 3px solid rgba(255,255,255,0.2);
+    overflow: hidden;
   }
   .coin-photo img {
     width: 100%;
     height: 100%;
-    border-radius: 50%;
     object-fit: cover;
   }
 
@@ -292,8 +281,6 @@
 <div class="app">
   <div class="header">
     <div class="logo">COINTAP</div>
-    <button class="upload-btn" id="uploadBtn">📷 Моё фото</button>
-    <input type="file" id="fileInput" accept="image/*" style="display:none">
   </div>
 
   <div class="balance">
@@ -312,7 +299,9 @@
   <div class="coin-area" id="coinArea">
     <div class="active-boost" id="activeBoost">x2 АКТИВЕН</div>
     <div class="coin" id="coin">
-      <div class="coin-photo" id="coinPhoto">C</div>
+      <div class="coin-photo" id="coinPhoto">
+        <img src="photo.jpg" alt="photo" onerror="this.style.display='none'; this.parentElement.innerHTML='C';">
+      </div>
     </div>
   </div>
 
@@ -403,8 +392,7 @@
       regen:  { level: 1, baseCost: 400 },
       luck:   { level: 0, baseCost: 2000 },
       crit:   { level: 0, baseCost: 3000 }
-    },
-    photo: null
+    }
   };
 
   let state = loadState();
@@ -414,7 +402,6 @@
     try {
       const saved = JSON.parse(localStorage.getItem('cointap_state'));
       if (saved) {
-        // merge with defaults
         return { ...defaultState, ...saved, boosts: { ...defaultState.boosts, ...(saved.boosts||{}) } };
       }
     } catch(e) {}
@@ -437,31 +424,6 @@
   const energyFill = $('energyFill');
   const activeBoostEl = $('activeBoost');
   const toast = $('toast');
-  const coinPhoto = $('coinPhoto');
-
-  // ============ Фото ============
-  $('uploadBtn').onclick = () => $('fileInput').click();
-  $('fileInput').onchange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      state.photo = ev.target.result;
-      renderPhoto();
-      saveState();
-      showToast('📸 Фото обновлено!');
-    };
-    reader.readAsDataURL(file);
-  };
-
-  function renderPhoto() {
-    if (state.photo) {
-      coinPhoto.innerHTML = `<img src="${state.photo}" alt="photo">`;
-    } else {
-      coinPhoto.innerHTML = 'C';
-    }
-  }
-  renderPhoto();
 
   // ============ Клик ============
   coin.addEventListener('click', e => {
