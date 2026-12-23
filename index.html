@@ -101,10 +101,7 @@
     cursor: pointer;
     position: relative;
     border: 5px solid rgba(255, 255, 255, 0.1);
-    transform-origin: center center;
-    will-change: transform;
     touch-action: none;
-    transition: transform 0.08s ease-out;
   }
   .coin.boosted {
     box-shadow:
@@ -117,6 +114,22 @@
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.03); }
   }
+
+  /* Обёртка внутри монеты — только для сжатия при клике */
+  .coin-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.08s ease-out;
+    transform-origin: center center;
+  }
+  .coin-inner.pressed {
+    transform: scale(0.92);
+  }
+
   .coin-photo {
     width: 85%;
     height: 85%;
@@ -304,8 +317,10 @@
   <div class="coin-area" id="coinArea">
     <div class="active-boost" id="activeBoost">x2 АКТИВЕН</div>
     <div class="coin" id="coin">
-      <div class="coin-photo" id="coinPhoto">
-        <img src="photo.jpg" alt="photo" onerror="this.style.display='none'; this.parentElement.innerHTML='S';">
+      <div class="coin-inner" id="coinInner">
+        <div class="coin-photo" id="coinPhoto">
+          <img src="photo.jpg" alt="photo" onerror="this.style.display='none'; this.parentElement.innerHTML='S';">
+        </div>
       </div>
     </div>
   </div>
@@ -420,6 +435,7 @@
 
   const $ = id => document.getElementById(id);
   const coin = $('coin');
+  const coinInner = $('coinInner');
   const coinArea = $('coinArea');
   const balanceEl = $('balance');
   const perClickEl = $('perClick');
@@ -430,31 +446,26 @@
   const activeBoostEl = $('activeBoost');
   const toast = $('toast');
 
-  // Отключаем контекстное меню и зум на монете
   coin.addEventListener('contextmenu', e => e.preventDefault());
   coinArea.addEventListener('contextmenu', e => e.preventDefault());
 
-  // Обработка мультитач через pointerdown
+  // Один обработчик pointerdown — и для тапа, и для анимации сжатия
   coin.addEventListener('pointerdown', e => {
     e.preventDefault();
     e.stopPropagation();
-    coin.setPointerCapture(e.pointerId);
+    try { coin.setPointerCapture(e.pointerId); } catch(err) {}
+
+    // Сжимаем внутреннюю обёртку (не саму монету — чтобы не конфликтовать с pulse)
+    coinInner.classList.add('pressed');
+
     handleTap(e);
   });
 
-  // Анимация нажатия
-  coin.addEventListener('pointerdown', () => {
-    coin.style.transform = 'scale(0.94)';
-  });
-  coin.addEventListener('pointerup', () => {
-    coin.style.transform = '';
-  });
-  coin.addEventListener('pointercancel', () => {
-    coin.style.transform = '';
-  });
-  coin.addEventListener('pointerleave', () => {
-    coin.style.transform = '';
-  });
+  // Отпускаем сжатие
+  const releasePress = () => coinInner.classList.remove('pressed');
+  coin.addEventListener('pointerup', releasePress);
+  coin.addEventListener('pointercancel', releasePress);
+  coin.addEventListener('pointerleave', releasePress);
 
   function handleTap(e) {
     if (state.energy <= 0) {
@@ -486,15 +497,17 @@
     state.balance += gain;
     state.energy = Math.max(0, state.energy - 1);
 
-    const rect = coinArea.getBoundingClientRect();
-    // Ограничиваем позицию в пределах coin-area
-    let x = e.clientX - rect.left;
-    let y = e.clientY - rect.top;
-    x = Math.max(30, Math.min(rect.width - 30, x));
-    y = Math.max(30, Math.min(rect.height - 30, y));
-    spawnFloat(x, y, '+' + formatNum(gain), isBoost || isCrit);
+    // Координаты относительно монеты (не coin-area) — числа всегда рядом с монетой
+    const coinRect = coin.getBoundingClientRect();
+    const areaRect = coinArea.getBoundingClientRect();
+    // Центр монеты в координатах coin-area
+    const centerX = coinRect.left - areaRect.left + coinRect.width / 2;
+    const centerY = coinRect.top - areaRect.top + coinRect.height / 2;
+    // Небольшой разброс вокруг центра
+    const offsetX = (Math.random() - 0.5) * 80;
+    const offsetY = (Math.random() - 0.5) * 40;
+    spawnFloat(centerX + offsetX, centerY + offsetY, '+' + formatNum(gain), isBoost || isCrit);
 
-    // Виброотклик на мобильных
     if (navigator.vibrate) {
       navigator.vibrate(10);
     }
@@ -507,12 +520,10 @@
     const el = document.createElement('div');
     el.className = 'float-num' + (isBoost ? ' boost' : '');
     el.textContent = text;
-    // Небольшой рандомный разброс чтобы числа не сливались при мультитапе
-    const offsetX = (Math.random() - 0.5) * 40;
-    el.style.left = (x - 20 + offsetX) + 'px';
+    el.style.left = (x - 30) + 'px';
     el.style.top = (y - 20) + 'px';
     coinArea.appendChild(el);
-    setTimeout(() => el.remove(), 1000);
+    setTimeout(() => el.remove(), 1100);
   }
 
   document.querySelectorAll('.boost').forEach(el => {
@@ -657,7 +668,6 @@
     }
   };
 
-  // Блокируем зум жестами на iOS
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('gesturechange', e => e.preventDefault());
   document.addEventListener('gestureend', e => e.preventDefault());
