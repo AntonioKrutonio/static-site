@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>CoinTap — Кликер</title>
+<title>SolovyovCoin — Кликер</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -23,7 +23,6 @@
     position: relative;
   }
 
-  /* Header */
   .header {
     display: flex;
     justify-content: center;
@@ -39,7 +38,6 @@
     letter-spacing: 1px;
   }
 
-  /* Balance */
   .balance {
     text-align: center;
     margin: 8px 0 4px;
@@ -64,6 +62,7 @@
     font-weight: 900;
     color: #5a3a00;
     box-shadow: 0 0 15px rgba(255, 200, 0, 0.4);
+    flex-shrink: 0;
   }
   .stats {
     display: flex;
@@ -74,7 +73,6 @@
   }
   .stats span b { color: #fff; font-weight: 600; }
 
-  /* Coin */
   .coin-area {
     flex: 1;
     display: flex;
@@ -98,9 +96,10 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.08s ease-out;
     position: relative;
     border: 5px solid rgba(255, 255, 255, 0.1);
+    transform-origin: center center;
+    will-change: transform;
   }
   .coin:active { transform: scale(0.94); }
   .coin.boosted {
@@ -118,7 +117,6 @@
     width: 85%;
     height: 85%;
     border-radius: 50%;
-    object-fit: cover;
     background: linear-gradient(135deg, #3a4a7a, #1e2a4a);
     display: flex;
     align-items: center;
@@ -128,14 +126,17 @@
     color: rgba(255,255,255,0.3);
     border: 3px solid rgba(255,255,255,0.2);
     overflow: hidden;
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
   }
   .coin-photo img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
+    aspect-ratio: 1 / 1;
   }
 
-  /* Floating numbers */
   .float-num {
     position: absolute;
     font-size: 28px;
@@ -152,7 +153,6 @@
     100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
   }
 
-  /* Energy bar */
   .energy-bar {
     margin: 6px 0 10px;
   }
@@ -177,7 +177,6 @@
     box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
   }
 
-  /* Boosts panel */
   .boosts {
     background: rgba(255,255,255,0.04);
     border: 1px solid rgba(255,255,255,0.08);
@@ -230,7 +229,6 @@
     display: inline-block;
   }
 
-  /* Active boost indicator */
   .active-boost {
     position: absolute;
     top: 8px;
@@ -246,7 +244,6 @@
   }
   .active-boost.show { display: block; }
 
-  /* Toast */
   .toast {
     position: fixed;
     bottom: 100px;
@@ -264,7 +261,6 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* Reset button */
   .reset-btn {
     position: absolute;
     top: 12px;
@@ -282,13 +278,13 @@
 <body>
 <div class="app">
   <div class="header">
-    <div class="logo">COINTAP</div>
+    <div class="logo">SOLOVYOVCOIN</div>
   </div>
 
   <div class="balance">
     <div class="balance-label">Ваш баланс</div>
     <div class="balance-value">
-      <span class="coin-icon">C</span>
+      <span class="coin-icon">S</span>
       <span id="balance">0</span>
     </div>
   </div>
@@ -302,7 +298,7 @@
     <div class="active-boost" id="activeBoost">x2 АКТИВЕН</div>
     <div class="coin" id="coin">
       <div class="coin-photo" id="coinPhoto">
-        <img src="photo.jpg" alt="photo" onerror="this.style.display='none'; this.parentElement.innerHTML='C';">
+        <img src="photo.jpg" alt="photo" onerror="this.style.display='none'; this.parentElement.innerHTML='S';">
       </div>
     </div>
   </div>
@@ -377,7 +373,6 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  // ============ Состояние ============
   const defaultState = {
     balance: 0,
     perClick: 1,
@@ -392,6 +387,8 @@
       auto:   { level: 0, baseCost: 500 },
       energy: { level: 1, baseCost: 300 },
       regen:  { level: 1, baseCost: 400 },
+      x2:     { level: 0, baseCost: 1000 },
+      x5:     { level: 0, baseCost: 5000 },
       luck:   { level: 0, baseCost: 2000 },
       crit:   { level: 0, baseCost: 3000 }
     }
@@ -402,7 +399,7 @@
 
   function loadState() {
     try {
-      const saved = JSON.parse(localStorage.getItem('cointap_state'));
+      const saved = JSON.parse(localStorage.getItem('solovyovcoin_state'));
       if (saved) {
         return { ...defaultState, ...saved, boosts: { ...defaultState.boosts, ...(saved.boosts||{}) } };
       }
@@ -411,10 +408,9 @@
   }
 
   function saveState() {
-    localStorage.setItem('cointap_state', JSON.stringify(state));
+    localStorage.setItem('solovyovcoin_state', JSON.stringify(state));
   }
 
-  // ============ Элементы ============
   const $ = id => document.getElementById(id);
   const coin = $('coin');
   const coinArea = $('coinArea');
@@ -427,7 +423,6 @@
   const activeBoostEl = $('activeBoost');
   const toast = $('toast');
 
-  // ============ Клик ============
   coin.addEventListener('click', e => {
     if (state.energy <= 0) {
       showToast('⚡ Нет энергии! Подождите');
@@ -477,7 +472,6 @@
     setTimeout(() => el.remove(), 1000);
   }
 
-  // ============ Бусты ============
   document.querySelectorAll('.boost').forEach(el => {
     el.addEventListener('click', () => {
       const key = el.dataset.boost;
@@ -487,6 +481,7 @@
 
   function getCost(key) {
     const b = state.boosts[key];
+    if (!b) return 0;
     return Math.floor(b.baseCost * Math.pow(1.6, b.level));
   }
 
@@ -541,19 +536,20 @@
     saveState();
   }
 
-  // ============ Обновление UI ============
   function updateUI() {
     balanceEl.textContent = formatNum(Math.floor(state.balance));
     perClickEl.textContent = '+' + formatNum(state.perClick);
     perSecEl.textContent = '+' + formatNum(state.perSec);
-    energyEl.textContent = Math.floor(state.energy);
-    maxEnergyEl.textContent = state.maxEnergy;
+    energyEl.textContent = formatNum(Math.floor(state.energy));
+    maxEnergyEl.textContent = formatNum(state.maxEnergy);
     energyFill.style.width = (state.energy / state.maxEnergy * 100) + '%';
 
     for (const key in state.boosts) {
       const b = state.boosts[key];
       const costEl = $('cost-' + key);
       const lvlEl = $('lvl-' + key);
+      if (!costEl || !lvlEl) continue;
+
       if (key === 'x2' || key === 'x5') {
         lvlEl.textContent = (key === 'x2' ? '30' : '15') + ' сек';
       } else {
@@ -562,23 +558,21 @@
       costEl.textContent = formatNum(getCost(key));
 
       const el = document.querySelector(`.boost[data-boost="${key}"]`);
-      if (state.balance < getCost(key)) {
-        el.classList.add('disabled');
-      } else {
-        el.classList.remove('disabled');
+      if (el) {
+        if (state.balance < getCost(key)) {
+          el.classList.add('disabled');
+        } else {
+          el.classList.remove('disabled');
+        }
       }
     }
   }
 
   function formatNum(n) {
-    if (n < 1000) return n;
-    if (n < 1e6) return (n/1000).toFixed(1) + 'K';
-    if (n < 1e9) return (n/1e6).toFixed(2) + 'M';
-    if (n < 1e12) return (n/1e9).toFixed(2) + 'B';
-    return (n/1e12).toFixed(2) + 'T';
+    if (n === 0) return '0';
+    return Math.floor(n).toLocaleString('ru-RU');
   }
 
-  // ============ Игровой цикл ============
   let lastTick = Date.now();
   setInterval(() => {
     const now = Date.now();
@@ -604,7 +598,6 @@
 
   setInterval(saveState, 3000);
 
-  // ============ Toast ============
   let toastTimer;
   function showToast(msg) {
     toast.textContent = msg;
@@ -613,10 +606,9 @@
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
   }
 
-  // ============ Сброс ============
   $('resetBtn').onclick = () => {
     if (confirm('Сбросить весь прогресс?')) {
-      localStorage.removeItem('cointap_state');
+      localStorage.removeItem('solovyovcoin_state');
       location.reload();
     }
   };
