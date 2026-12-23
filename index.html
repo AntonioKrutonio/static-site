@@ -19,7 +19,7 @@
     flex-direction: column;
     max-width: 480px;
     margin: 0 auto;
-    padding: 16px;
+    padding: 12px;
     position: relative;
   }
 
@@ -28,11 +28,11 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 8px 4px;
+    padding: 4px 4px;
   }
   .logo {
     font-weight: 800;
-    font-size: 20px;
+    font-size: 18px;
     background: linear-gradient(135deg, #ffd700, #ff8c00);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -42,20 +42,20 @@
   /* Balance */
   .balance {
     text-align: center;
-    margin: 16px 0 8px;
+    margin: 8px 0 4px;
   }
-  .balance-label { font-size: 12px; color: #8a94b0; text-transform: uppercase; letter-spacing: 2px; }
+  .balance-label { font-size: 11px; color: #8a94b0; text-transform: uppercase; letter-spacing: 2px; }
   .balance-value {
-    font-size: 44px;
+    font-size: 36px;
     font-weight: 800;
-    margin-top: 4px;
+    margin-top: 2px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 8px;
   }
   .coin-icon {
-    width: 40px; height: 40px;
+    width: 34px; height: 34px;
     background: linear-gradient(135deg, #ffd700, #ff8c00);
     border-radius: 50%;
     display: inline-flex;
@@ -63,13 +63,13 @@
     justify-content: center;
     font-weight: 900;
     color: #5a3a00;
-    box-shadow: 0 0 20px rgba(255, 200, 0, 0.4);
+    box-shadow: 0 0 15px rgba(255, 200, 0, 0.4);
   }
   .stats {
     display: flex;
     justify-content: space-around;
-    margin: 10px 0 16px;
-    font-size: 13px;
+    margin: 6px 0 8px;
+    font-size: 12px;
     color: #8a94b0;
   }
   .stats span b { color: #fff; font-weight: 600; }
@@ -82,15 +82,16 @@
     justify-content: center;
     position: relative;
     overflow: hidden;
+    min-height: 0;
   }
   .coin {
-    width: 280px;
-    height: 280px;
+    width: 220px;
+    height: 220px;
     border-radius: 50%;
     background:
       radial-gradient(circle at 30% 30%, #fff4c2, #ffd700 35%, #b8860b 75%, #7a5a00 100%);
     box-shadow:
-      0 0 60px rgba(255, 200, 0, 0.5),
+      0 0 50px rgba(255, 200, 0, 0.5),
       inset 0 -10px 30px rgba(0,0,0,0.3),
       inset 0 10px 30px rgba(255,255,255,0.3);
     display: flex;
@@ -99,12 +100,12 @@
     cursor: pointer;
     transition: transform 0.08s ease-out;
     position: relative;
-    border: 6px solid rgba(255, 255, 255, 0.1);
+    border: 5px solid rgba(255, 255, 255, 0.1);
   }
   .coin:active { transform: scale(0.94); }
   .coin.boosted {
     box-shadow:
-      0 0 80px rgba(255, 80, 200, 0.7),
+      0 0 70px rgba(255, 80, 200, 0.7),
       inset 0 -10px 30px rgba(0,0,0,0.3),
       inset 0 10px 30px rgba(255,255,255,0.3);
     animation: pulse 1s infinite;
@@ -122,7 +123,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 80px;
+    font-size: 64px;
     font-weight: 900;
     color: rgba(255,255,255,0.3);
     border: 3px solid rgba(255,255,255,0.2);
@@ -137,7 +138,7 @@
   /* Floating numbers */
   .float-num {
     position: absolute;
-    font-size: 32px;
+    font-size: 28px;
     font-weight: 800;
     color: #fff;
     text-shadow: 0 2px 8px rgba(0,0,0,0.5);
@@ -148,22 +149,22 @@
   .float-num.boost { color: #ff4dc8; }
   @keyframes floatUp {
     0% { opacity: 1; transform: translateY(0) scale(1); }
-    100% { opacity: 0; transform: translateY(-120px) scale(1.5); }
+    100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
   }
 
   /* Energy bar */
   .energy-bar {
-    margin: 8px 0 16px;
+    margin: 6px 0 10px;
   }
   .energy-info {
     display: flex;
     justify-content: space-between;
-    font-size: 13px;
-    margin-bottom: 6px;
+    font-size: 12px;
+    margin-bottom: 4px;
   }
   .energy-info span:last-child { color: #ffd700; }
   .energy-track {
-    height: 8px;
+    height: 7px;
     background: rgba(255,255,255,0.1);
     border-radius: 4px;
     overflow: hidden;
@@ -180,27 +181,27 @@
   .boosts {
     background: rgba(255,255,255,0.04);
     border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 20px;
-    padding: 12px;
+    border-radius: 16px;
+    padding: 10px;
   }
   .boosts-title {
-    font-size: 12px;
+    font-size: 11px;
     color: #8a94b0;
     text-transform: uppercase;
     letter-spacing: 2px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     text-align: center;
   }
   .boosts-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+    gap: 6px;
   }
   .boost {
     background: rgba(255,255,255,0.06);
     border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 14px;
-    padding: 10px 4px;
+    border-radius: 12px;
+    padding: 8px 3px;
     text-align: center;
     cursor: pointer;
     transition: 0.2s;
@@ -209,12 +210,12 @@
   .boost:hover { background: rgba(255,255,255,0.1); transform: translateY(-2px); }
   .boost.disabled { opacity: 0.4; cursor: not-allowed; }
   .boost.disabled:hover { transform: none; }
-  .boost-icon { font-size: 24px; margin-bottom: 4px; }
-  .boost-name { font-size: 10px; color: #c0c8dd; margin-bottom: 2px; }
+  .boost-icon { font-size: 22px; margin-bottom: 3px; }
+  .boost-name { font-size: 9px; color: #c0c8dd; margin-bottom: 2px; line-height: 1.1; }
   .boost-level { font-size: 10px; color: #ffd700; font-weight: 600; }
   .boost-cost {
     font-size: 10px;
-    margin-top: 4px;
+    margin-top: 3px;
     color: #8a94b0;
     display: flex;
     align-items: center;
@@ -266,13 +267,14 @@
   /* Reset button */
   .reset-btn {
     position: absolute;
-    top: 16px;
-    right: 16px;
+    top: 12px;
+    right: 12px;
     background: none;
     border: none;
     color: #555;
     font-size: 10px;
     cursor: pointer;
+    z-index: 10;
   }
   .reset-btn:hover { color: #ff4444; }
 </style>
@@ -396,7 +398,7 @@
   };
 
   let state = loadState();
-  let activeBoost = null; // {mult, endTime}
+  let activeBoost = null;
 
   function loadState() {
     try {
@@ -436,20 +438,17 @@
     let isBoost = false;
     let isCrit = false;
 
-    // Крит удар
     if (state.crit > 0 && Math.random() < state.crit * 0.05) {
       gain *= 5;
       isCrit = true;
     }
 
-    // Удача (шанс x2-x10)
     if (state.luck > 0 && Math.random() < state.luck * 0.03) {
       const mult = 2 + Math.floor(Math.random() * 9);
       gain *= mult;
       isBoost = true;
     }
 
-    // Активный буст
     if (activeBoost && Date.now() < activeBoost.endTime) {
       gain *= activeBoost.mult;
       isBoost = true;
@@ -459,7 +458,6 @@
     state.balance += gain;
     state.energy = Math.max(0, state.energy - 1);
 
-    // Анимация
     const rect = coinArea.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
@@ -499,7 +497,6 @@
       return;
     }
 
-    // Временные бусты
     if (key === 'x2' || key === 'x5') {
       state.balance -= cost;
       const duration = key === 'x2' ? 30000 : 15000;
@@ -517,7 +514,6 @@
     state.balance -= cost;
     state.boosts[key].level++;
 
-    // Применение эффектов
     switch(key) {
       case 'multi':
         state.perClick = 1 + state.boosts.multi.level;
@@ -554,7 +550,6 @@
     maxEnergyEl.textContent = state.maxEnergy;
     energyFill.style.width = (state.energy / state.maxEnergy * 100) + '%';
 
-    // Обновляем стоимости и уровни
     for (const key in state.boosts) {
       const b = state.boosts[key];
       const costEl = $('cost-' + key);
@@ -590,17 +585,14 @@
     const dt = (now - lastTick) / 1000;
     lastTick = now;
 
-    // Пассивный доход
     if (state.perSec > 0) {
       state.balance += state.perSec * dt;
     }
 
-    // Регенерация энергии
     if (state.energy < state.maxEnergy) {
       state.energy = Math.min(state.maxEnergy, state.energy + state.energyRegen * dt);
     }
 
-    // Проверка активного буста
     if (activeBoost && Date.now() >= activeBoost.endTime) {
       activeBoost = null;
       coin.classList.remove('boosted');
@@ -610,7 +602,6 @@
     updateUI();
   }, 100);
 
-  // Автосохранение
   setInterval(saveState, 3000);
 
   // ============ Toast ============
@@ -630,7 +621,6 @@
     }
   };
 
-  // Инициализация
   updateUI();
 </script>
 </body>
