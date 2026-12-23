@@ -115,7 +115,6 @@
     50% { transform: scale(1.03); }
   }
 
-  /* Обёртка внутри монеты — только для сжатия при клике */
   .coin-inner {
     width: 100%;
     height: 100%;
@@ -293,6 +292,29 @@
     z-index: 10;
   }
   .reset-btn:hover { color: #ff4444; }
+
+  /* Кнопка звука */
+  .sound-btn {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    width: 28px;
+    height: 28px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    font-size: 14px;
+    transition: 0.2s;
+    padding: 0;
+    color: #fff;
+  }
+  .sound-btn:hover { background: rgba(255,255,255,0.15); }
+  .sound-btn.muted { opacity: 0.4; }
 </style>
 </head>
 <body>
@@ -300,6 +322,9 @@
   <div class="header">
     <div class="logo">SOLOVYOVCOIN</div>
   </div>
+
+  <!-- Кнопка звука -->
+  <button class="sound-btn" id="soundBtn" title="Включить/выключить звук">🔊</button>
 
   <div class="balance">
     <div class="balance-label">Ваш баланс</div>
@@ -394,6 +419,11 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- Аудиофайл -->
+<audio id="bgAudio" loop preload="auto">
+  <source src="sound.mp3" type="audio/mpeg">
+</audio>
+
 <script>
   const defaultState = {
     balance: 0,
@@ -445,23 +475,50 @@
   const energyFill = $('energyFill');
   const activeBoostEl = $('activeBoost');
   const toast = $('toast');
+  const bgAudio = $('bgAudio');
+  const soundBtn = $('soundBtn');
+
+  // Управление звуком
+  let soundOn = localStorage.getItem('solovyovcoin_sound') !== 'off';
+  updateSoundIcon();
+
+  soundBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    localStorage.setItem('solovyovcoin_sound', soundOn ? 'on' : 'off');
+    if (soundOn) {
+      bgAudio.play().catch(() => {});
+    } else {
+      bgAudio.pause();
+    }
+    updateSoundIcon();
+  });
+
+  function updateSoundIcon() {
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    soundBtn.classList.toggle('muted', !soundOn);
+  }
+
+  // Запуск звука при первом клике (требование браузеров)
+  let audioStarted = false;
+  function tryStartAudio() {
+    if (!audioStarted && soundOn) {
+      bgAudio.play().then(() => { audioStarted = true; }).catch(() => {});
+    }
+  }
 
   coin.addEventListener('contextmenu', e => e.preventDefault());
   coinArea.addEventListener('contextmenu', e => e.preventDefault());
 
-  // Один обработчик pointerdown — и для тапа, и для анимации сжатия
   coin.addEventListener('pointerdown', e => {
     e.preventDefault();
     e.stopPropagation();
     try { coin.setPointerCapture(e.pointerId); } catch(err) {}
-
-    // Сжимаем внутреннюю обёртку (не саму монету — чтобы не конфликтовать с pulse)
     coinInner.classList.add('pressed');
-
+    tryStartAudio();
     handleTap(e);
   });
 
-  // Отпускаем сжатие
   const releasePress = () => coinInner.classList.remove('pressed');
   coin.addEventListener('pointerup', releasePress);
   coin.addEventListener('pointercancel', releasePress);
@@ -497,20 +554,15 @@
     state.balance += gain;
     state.energy = Math.max(0, state.energy - 1);
 
-    // Координаты относительно монеты (не coin-area) — числа всегда рядом с монетой
     const coinRect = coin.getBoundingClientRect();
     const areaRect = coinArea.getBoundingClientRect();
-    // Центр монеты в координатах coin-area
     const centerX = coinRect.left - areaRect.left + coinRect.width / 2;
     const centerY = coinRect.top - areaRect.top + coinRect.height / 2;
-    // Небольшой разброс вокруг центра
     const offsetX = (Math.random() - 0.5) * 80;
     const offsetY = (Math.random() - 0.5) * 40;
     spawnFloat(centerX + offsetX, centerY + offsetY, '+' + formatNum(gain), isBoost || isCrit);
 
-    if (navigator.vibrate) {
-      navigator.vibrate(10);
-    }
+    if (navigator.vibrate) navigator.vibrate(10);
 
     updateUI();
     saveState();
@@ -565,25 +617,12 @@
     state.boosts[key].level++;
 
     switch(key) {
-      case 'multi':
-        state.perClick = 1 + state.boosts.multi.level;
-        break;
-      case 'auto':
-        state.perSec = state.boosts.auto.level;
-        break;
-      case 'energy':
-        state.maxEnergy = 1000 + state.boosts.energy.level * 500;
-        state.energy = state.maxEnergy;
-        break;
-      case 'regen':
-        state.energyRegen = state.boosts.regen.level;
-        break;
-      case 'luck':
-        state.luck = state.boosts.luck.level;
-        break;
-      case 'crit':
-        state.crit = state.boosts.crit.level;
-        break;
+      case 'multi': state.perClick = 1 + state.boosts.multi.level; break;
+      case 'auto': state.perSec = state.boosts.auto.level; break;
+      case 'energy': state.maxEnergy = 1000 + state.boosts.energy.level * 500; state.energy = state.maxEnergy; break;
+      case 'regen': state.energyRegen = state.boosts.regen.level; break;
+      case 'luck': state.luck = state.boosts.luck.level; break;
+      case 'crit': state.crit = state.boosts.crit.level; break;
     }
 
     showToast('✅ Улучшение куплено!');
@@ -634,13 +673,8 @@
     const dt = (now - lastTick) / 1000;
     lastTick = now;
 
-    if (state.perSec > 0) {
-      state.balance += state.perSec * dt;
-    }
-
-    if (state.energy < state.maxEnergy) {
-      state.energy = Math.min(state.maxEnergy, state.energy + state.energyRegen * dt);
-    }
+    if (state.perSec > 0) state.balance += state.perSec * dt;
+    if (state.energy < state.maxEnergy) state.energy = Math.min(state.maxEnergy, state.energy + state.energyRegen * dt);
 
     if (activeBoost && Date.now() >= activeBoost.endTime) {
       activeBoost = null;
