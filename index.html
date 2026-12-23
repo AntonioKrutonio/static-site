@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>SolovyovCoin — Кликер</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -12,6 +12,8 @@
     background: radial-gradient(circle at 50% 0%, #1e2a4a 0%, #0a0e1a 70%);
     color: #fff;
     overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: none;
   }
   .app {
     height: 100%;
@@ -81,6 +83,7 @@
     position: relative;
     overflow: hidden;
     min-height: 0;
+    touch-action: none;
   }
   .coin {
     width: 220px;
@@ -100,8 +103,9 @@
     border: 5px solid rgba(255, 255, 255, 0.1);
     transform-origin: center center;
     will-change: transform;
+    touch-action: none;
+    transition: transform 0.08s ease-out;
   }
-  .coin:active { transform: scale(0.94); }
   .coin.boosted {
     box-shadow:
       0 0 70px rgba(255, 80, 200, 0.7),
@@ -135,6 +139,7 @@
     object-fit: cover;
     display: block;
     aspect-ratio: 1 / 1;
+    pointer-events: none;
   }
 
   .float-num {
@@ -146,6 +151,7 @@
     pointer-events: none;
     animation: floatUp 1s ease-out forwards;
     z-index: 10;
+    white-space: nowrap;
   }
   .float-num.boost { color: #ff4dc8; }
   @keyframes floatUp {
@@ -205,6 +211,7 @@
     cursor: pointer;
     transition: 0.2s;
     position: relative;
+    touch-action: manipulation;
   }
   .boost:hover { background: rgba(255,255,255,0.1); transform: translateY(-2px); }
   .boost.disabled { opacity: 0.4; cursor: not-allowed; }
@@ -423,7 +430,33 @@
   const activeBoostEl = $('activeBoost');
   const toast = $('toast');
 
-  coin.addEventListener('click', e => {
+  // Отключаем контекстное меню и зум на монете
+  coin.addEventListener('contextmenu', e => e.preventDefault());
+  coinArea.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Обработка мультитач через pointerdown
+  coin.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    coin.setPointerCapture(e.pointerId);
+    handleTap(e);
+  });
+
+  // Анимация нажатия
+  coin.addEventListener('pointerdown', () => {
+    coin.style.transform = 'scale(0.94)';
+  });
+  coin.addEventListener('pointerup', () => {
+    coin.style.transform = '';
+  });
+  coin.addEventListener('pointercancel', () => {
+    coin.style.transform = '';
+  });
+  coin.addEventListener('pointerleave', () => {
+    coin.style.transform = '';
+  });
+
+  function handleTap(e) {
     if (state.energy <= 0) {
       showToast('⚡ Нет энергии! Подождите');
       return;
@@ -454,26 +487,37 @@
     state.energy = Math.max(0, state.energy - 1);
 
     const rect = coinArea.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    // Ограничиваем позицию в пределах coin-area
+    let x = e.clientX - rect.left;
+    let y = e.clientY - rect.top;
+    x = Math.max(30, Math.min(rect.width - 30, x));
+    y = Math.max(30, Math.min(rect.height - 30, y));
     spawnFloat(x, y, '+' + formatNum(gain), isBoost || isCrit);
+
+    // Виброотклик на мобильных
+    if (navigator.vibrate) {
+      navigator.vibrate(10);
+    }
 
     updateUI();
     saveState();
-  });
+  }
 
   function spawnFloat(x, y, text, isBoost) {
     const el = document.createElement('div');
     el.className = 'float-num' + (isBoost ? ' boost' : '');
     el.textContent = text;
-    el.style.left = (x - 20) + 'px';
+    // Небольшой рандомный разброс чтобы числа не сливались при мультитапе
+    const offsetX = (Math.random() - 0.5) * 40;
+    el.style.left = (x - 20 + offsetX) + 'px';
     el.style.top = (y - 20) + 'px';
     coinArea.appendChild(el);
     setTimeout(() => el.remove(), 1000);
   }
 
   document.querySelectorAll('.boost').forEach(el => {
-    el.addEventListener('click', () => {
+    el.addEventListener('click', e => {
+      e.stopPropagation();
       const key = el.dataset.boost;
       buyBoost(key);
     });
@@ -612,6 +656,11 @@
       location.reload();
     }
   };
+
+  // Блокируем зум жестами на iOS
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('gesturechange', e => e.preventDefault());
+  document.addEventListener('gestureend', e => e.preventDefault());
 
   updateUI();
 </script>
